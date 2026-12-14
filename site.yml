@@ -1,0 +1,46 @@
+---
+- name: Configure Nginx site from variables
+  hosts: web
+  become: true
+
+  vars:
+    app_name: "New Weather Site"
+    root_dir: "/var/www/weather_app"
+    nginx_port: 8081
+
+  tasks:
+    - name: Ensure site root directory exists
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: "0755"
+
+    - name: Render index.html
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        owner: www-data
+        group: www-data
+        mode: "0644"
+
+    - name: Render Nginx site config
+      ansible.builtin.template:
+        src: nginx-site.conf.j2
+        dest: /etc/nginx/sites-available/site.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Enable Nginx site config
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/site.conf
+        dest: /etc/nginx/sites-enabled/site.conf
+        state: link
+        force: true
+
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
